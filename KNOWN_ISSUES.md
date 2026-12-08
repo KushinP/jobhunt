@@ -84,3 +84,21 @@ authentication. Not started.
 Both answer 403 to a server fetch, so roles from them arrive without a description and wait for
 a connector or your browser to fill one in. The daily search has a fallback through Claude's
 Indeed connector; it finds some, not all.
+
+## 11. A recruiter who writes first cannot get a follow_up
+
+Rule (d) in `core/src/outreach.ts` allows a `follow_up` only after the contact accepted or
+replied to an earlier touch. When the recruiter starts the thread (a job board relays "please
+reapply on our careers page"), no earlier touch exists, so answering them is refused as a third
+cold touch and has to be logged as a `connect_note`. That skews `get_metrics`: a warm reply is
+counted as a cold approach. The fix is a way to record an inbound message (a touch of its own,
+or an `inbound` flag on the contact) that unlocks `follow_up` for that contact.
+
+## 12. Rule (c) blocks recording a message that was already sent
+
+`updateOutreach` refuses Sent for a second message to the same company on one New York calendar
+day. The rule exists to stop a second send, but marking Sent only records what the person
+already did. When they sent two messages anyway (a reply to the recruiter plus an email to the
+careers inbox), the second stays at Drafted, the log is wrong, and `get_outreach_due` may treat
+it as unsent. The fix is to apply (c) when a draft is created or flagged as ready, and to let
+Sent through with the person's own words, with a warning instead of a refusal.
